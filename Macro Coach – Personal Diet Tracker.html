@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Macro Coach – Personal Diet Tracker</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--tx:#14171c;--mu:#6a717c;--bd:#e1e4e9;--ac:#e8590c;--ok:#2f9e44;--wr:#f08c00;--bad:#e03131;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1115;--card:#181b21;--tx:#eef0f3;--mu:#9099a6;--bd:#2a2f38;--ac:#ff7a2f;--ok:#51cf66;--wr:#fcc419;--bad:#ff6b6b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1115;--card:#181b21;--tx:#eef0f3;--mu:#9099a6;--bd:#2a2f38;--ac:#ff7a2f;--ok:#51cf66;--wr:#fcc419;--bad:#ff6b6b;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.w{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0 2px}h2{font-size:16px;margin:0 0 10px}
+.mu{color:var(--mu);font-size:13px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin:12px 0}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:480px){.g{grid-template-columns:1fr}}
+label{display:block;font-size:13px;color:var(--mu);margin-bottom:3px}
+input,select{width:100%;padding:10px;border-radius:9px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit}
+button{background:var(--ac);color:#fff;border:0;border-radius:9px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer}
+button.s{background:transparent;color:var(--mu);border:1px solid var(--bd);padding:4px 9px;font-weight:400}
+.bar{height:10px;background:var(--bd);border-radius:6px;overflow:hidden;margin:4px 0}
+.bar i{display:block;height:100%;border-radius:6px}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.m{margin-bottom:14px}
+.msg{font-size:13px;margin-top:2px}
+.big{font-size:28px;font-weight:700}
+.tag{display:inline-block;background:var(--bd);border-radius:20px;padding:2px 10px;font-size:12px;margin-right:4px}
+.log{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--bd);align-items:center}
+.log:last-child{border:0}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="w" id="app"></div>
+<script>
+// ---------- data ----------
+const SP=[['polkatu handa',60],['mesa handa',15],['thae handa',5]];
+const RC=[['polkatu handa',100],['mesa handa',20],['thae handa',6]];
+const PC=g=>[['piece',g]];
+// name, kcal, protein, carbs, fat per 100 g, units
+const FOODS=[
+['Rice – white (bath)',130,2.7,28,0.3,RC],['Rice – red (rathu kekulu)',123,2.7,26,1,RC],
+['Kiribath',190,3,30,6,[['piece',60],['polkatu handa',90]]],['Pittu',150,3,30,2,[['polkatu handa',100],['mesa handa',20]]],
+['String hoppers (idiyappa)',140,2.5,30,0.8,PC(20)],['Hopper (appa)',150,3,26,3,PC(60)],
+['Coconut roti',280,6,40,10,PC(90)],['Bread slice',265,9,49,3,PC(30)],['Oats (cooked)',71,2.5,12,1.5,[['polkatu handa',120],['mesa handa',25]]],
+['Dhal curry (parippu)',105,6,12,3.5,SP],['Chicken curry',160,15,3,9,SP],['Chicken breast (grilled)',165,31,0,3.6,[['piece',120],['mesa handa',15]]],
+['Fish curry',130,18,2,5,SP],['Dried fish (karawala)',300,60,0,6,[['mesa handa',10],['piece',8]]],
+['Egg – boiled',155,13,1.1,11,PC(50)],['Egg white',52,11,0.7,0.2,PC(33)],
+['Potato curry',90,2,14,3,SP],['Jackfruit curry (polos)',100,2,16,3.5,SP],['Mallum (leafy greens)',110,3,8,7,SP],
+['Pol sambol',250,2.5,10,22,[['mesa handa',15],['thae handa',5]]],['Soya meat curry',140,16,9,4,SP],
+['Banana',89,1.1,23,0.3,PC(100)],['Milk',61,3.2,4.8,3.3,[['cup',240],['mesa handa',15]]],['Curd / yoghurt',60,3.5,5,3,[['cup',125],['mesa handa',15]]],
+['Peanuts',567,26,16,49,[['mesa handa',10],['polkatu handa',40]]],['Whey protein',400,80,8,6,[['scoop',30]]],
+['Sugar',400,0,100,0,[['thae handa',4],['mesa handa',12]]],['Coconut oil',900,0,0,100,[['thae handa',5],['mesa handa',14]]]
+].map(a=>({n:a[0],k:a[1],p:a[2],c:a[3],f:a[4],u:a[5].concat([['grams',1]])}));
+const FIB={'Rice – white (bath)':.4,'Rice – red (rathu kekulu)':1.8,'Kiribath':.5,'Pittu':1.5,'String hoppers (idiyappa)':.8,'Hopper (appa)':.6,'Coconut roti':2,'Bread slice':2.7,'Oats (cooked)':1.7,'Dhal curry (parippu)':2.5,'Chicken curry':.3,'Fish curry':.2,'Potato curry':1.5,'Jackfruit curry (polos)':2.5,'Mallum (leafy greens)':3.5,'Pol sambol':4,'Soya meat curry':3,'Banana':2.6,'Peanuts':8.5};
+FOODS.forEach(x=>x.fb=FIB[x.n]||0);
+const A=(n,k,p,c,f,fb,u)=>({n,k,p,c,f,fb,u:u.concat([['grams',1]])});
+const LP=[['polkatu handa',60],['mesa handa',15]],CUP=[['cup',125],['mesa handa',15]],BW=[['bowl',250],['polkatu handa',120]],LEG=[['drumstick',75],['thigh',100],['whole leg',175]];
+FOODS.push(
+ A('Chicken breast – skinless (kukul mas)',165,31,0,3.6,0,[['piece',130],['mesa handa',15]]),
+ A('Chicken leg – with skin, fried/roasted',230,25,0,14,0,LEG),
+ A('Chicken leg – skinless, cooked',175,27,0,7,0,LEG),
+ A('Chicken curry – leg/thigh pieces (mirisata)',190,17,2,13,.4,[['piece',70],['polkatu handa',60]]),
+ A('Chicken curry – breast pieces',140,19,2,6,.3,[['piece',40],['polkatu handa',60]]),
+ A('Chicken neck – curry',230,16,1,18,0,[['piece',35],['polkatu handa',60]]),
+ A('Chicken wing – fried',290,27,0,19,0,[['piece',30]]),
+ A('Chicken liver curry',167,25,1,6.5,0,SP),
+ A('Beef curry (harak mas)',200,20,2,13,.3,SP),
+ A('Fish curry – mirisata (hot, no coconut milk)',120,18,2,4.5,.3,SP.concat([['piece',50]])),
+ A('Fish curry – kirata (coconut milk) (malu)',155,17,3,9,.3,SP.concat([['piece',50]])),
+ A('Fish – theldala (deep fried)',220,20,4,14,.1,[['piece',60],['mesa handa',15]]),
+ A('Fish – badala (tempered / stir-fried)',185,19,3,11,.3,[['piece',55],['mesa handa',15]]),
+ A('Tuna (balaya) boiled / curry',130,26,0,2,0,SP),
+ A('Tin fish (mackerel) curry',150,16,3,8,.3,SP),
+ A('Sprats (halmasso) fried',330,35,2,20,0,[['mesa handa',10]]),
+ A('Prawn (isso) curry',105,18,2,3,.2,SP),
+ A('Omelette (egg, onion, oil) (biththara)',190,11,2,15,.2,[['1-egg omelette',60],['2-egg omelette',120],['3-egg omelette',180]]),
+ A('Egg – fried',200,13,1,15,0,[['egg',55]]),
+ A('Egg curry (biththara hodi)',130,8,4,9,.5,[['egg + gravy',100]]),
+ A('Dhal curry – kirata (coconut milk)',120,6,11,6,2.5,SP),
+ A('Dhal curry – mirisata (spicy, low oil)',90,6,13,2,2.5,SP),
+ A('Dhal – badala (tempered with onion & oil)',130,6,12,6,2.5,SP),
+ A('Yoghurt – normal, plain',61,3.5,4.7,3.3,0,CUP),
+ A('Yoghurt – normal, sweetened',90,3.5,14,2,0,CUP),
+ A('Mee-kiri (buffalo curd)',110,4.5,6,7.5,0,CUP),
+ A('Greek yoghurt – plain, low fat',73,10,4,1.9,0,CUP),
+ A('Greek yoghurt – full fat',97,9,4,5,0,CUP),
+ A('Oats – dry (raw)',380,13,66,7,10,[['mesa handa',10],['cup',80]]),
+ A('Oats porridge – made with water',71,2.5,12,1.5,1.7,BW),
+ A('Oats porridge – made with fresh milk',100,4.5,13,3.5,1.6,BW),
+ A('Fresh milk – full cream (kiri)',61,3.2,4.8,3.3,0,[['cup',240],['glass',200]]),
+ A('Fresh milk – low fat',42,3.4,5,1,0,[['cup',240],['glass',200]]),
+ A('Milk powder – full cream',500,26,38,27,0,[['mesa handa',8],['thae handa',3]]),
+ A('Grated coconut (pol)',350,3.3,15,33,9,[['mesa handa',10],['polkatu handa',40]]),
+ A('Samba rice (cooked)',125,2.8,27,.3,.6,RC),
+ A('Fried rice – egg & veg',170,4.5,26,5.5,1,[['plate',300]]),
+ A('Kottu roti – chicken',190,10,23,7,1.5,[['plate',350]]),
+ A('Noodles (cooked)',140,4.5,26,2,1.3,[['polkatu handa',100]]),
+ A('Bread – wholemeal slice',250,10,43,4,6,[['slice',30]]),
+ A('Roti – wheat, plain',250,7,45,4,3,[['piece',60]]),
+ A('Manioc (manioca) boiled',160,1.4,38,.3,1.8,[['piece',80]]),
+ A('Sweet potato (bathala) boiled',90,2,21,.1,3,[['piece',120]]),
+ A('Chickpeas (kadala) boiled',164,9,27,2.6,7.6,LP),
+ A('Green gram (mung ata) boiled',105,7,19,.4,7.6,LP),
+ A('Cowpea (bonchi) boiled',116,8,21,.5,5,LP),
+ A('Soya chunks – dry',345,52,33,.5,13,[['mesa handa',8],['handful',25]]),
+ A('Beans (bonchi) curry',60,3,8,2,3,SP),
+ A('Pumpkin (wattakka) curry',60,1.5,9,2.5,1.5,SP),
+ A('Okra (bandakka) curry',70,2,7,4,3,SP),
+ A('Brinjal (wambatu) curry',90,1.5,8,6,3,SP),
+ A('Gotukola sambol',130,3,8,9,4,[['mesa handa',15],['polkatu handa',50]]),
+ A('Cabbage / carrot salad',35,1.5,7,.3,2.5,[['bowl',100],['polkatu handa',40]]),
+ A('Broccoli – steamed',35,2.4,7,.4,3.3,[['polkatu handa',50]]),
+ A('Papaya (papol)',43,.5,11,.3,1.7,[['slice',100],['bowl',150]]),
+ A('Mango (amba)',60,.8,15,.4,1.6,[['piece',150]]),
+ A('Apple',52,.3,14,.2,2.4,[['piece',150]]),
+ A('Orange (dodan)',47,.9,12,.1,2.4,[['piece',130]]),
+ A('Avocado',160,2,9,15,6.7,[['half',100]]),
+ A('Cashew nuts',553,18,30,44,3.3,[['mesa handa',10],['handful',28]]),
+ A('Almonds',579,21,22,50,12.5,[['mesa handa',10],['handful',28]]),
+ A('Honey (mee pani)',304,.3,82,0,.2,[['thae handa',7],['mesa handa',21]]),
+ A('Kithul treacle (pani)',270,.3,70,0,0,[['thae handa',7],['mesa handa',21]]),
+ A('Jaggery (hakuru)',380,.4,97,.1,0,[['piece',20],['thae handa',5]])
+);
+// add-ons: name, kcal/100g, carbs/100g, g per thae handa, g per mesa handa
+const AOS=[['Sugar (seeni)',400,100,4,12],['Honey (mee pani)',304,82,7,21],['Kithul treacle (pani)',270,70,7,21],['Jaggery (hakuru)',380,97,5,15]];
+function CAT(n){
+ const t=x=>x.test(n);
+ if(t(/kottu|fried rice/i))return'Mixed meals';if(t(/egg|omelette/i))return'Egg';if(t(/whey/i))return'Protein powder';
+ if(t(/chicken/i))return'Chicken';if(t(/beef/i))return'Beef';if(t(/fish|tuna|prawn|karawala|sprat/i))return'Fish & seafood';
+ if(t(/soya/i))return'Soya';if(t(/dhal|gram|chickpea|cowpea/i))return'Dhal & legumes';
+ if(t(/rice|kiribath|pittu|hopper|roti|bread|oats|noodle|manioc/i))return'Rice, grains & starch';
+ if(t(/yoghurt|curd|milk|mee-kiri/i))return'Dairy';if(t(/peanut|cashew|almond|coconut \(pol|grated/i))return'Nuts & coconut';
+ if(t(/banana|papaya|mango|apple|orange|avocado/i))return'Fruit';if(t(/sugar|honey|pani|jaggery/i))return'Sugars & sweets';
+ if(t(/oil/i))return'Oils';if(t(/mallum|potato|jackfruit|pumpkin|okra|beans|brinjal|salad|broccoli|sambol/i))return'Vegetables & roots';return'Other';
+}
+function insights(pl){
+ let days=Object.keys(logs).sort().slice(-8);
+ if(days.length>1)days=days.filter(d=>d!==today());
+ days=days.slice(-7);if(!days.length)return'';
+ const M=[['p','Protein',pl.p],['c','Carbs',pl.c],['f','Fat',pl.f],['fb','Fibre',pl.fb]],n=days.length;let h='';
+ M.forEach(([k,L,tg])=>{
+  const by={},fd={};let tot=0;
+  days.forEach(d=>(logs[d]||[]).forEach(i=>{const v=i[k]||0,s=i.src||CAT(i.name);tot+=v;by[s]=(by[s]||0)+v;const o=fd[s+'|'+i.name]=fd[s+'|'+i.name]||{n:i.name,s,v:0,c:0};o.v+=v;o.c++}));
+  const avg=tot/n,top=Object.entries(by).sort((a,b)=>b[1]-a[1])[0];
+  let t=`<b>${L}</b>: average ${Math.round(avg)} g/day vs target ${tg} g. `;
+  if(top&&tot>0){const pc=Math.round(top[1]/tot*100);t+=`Main source: <b>${top[0]}</b> (${pc}%). `;
+   const best=Object.values(fd).filter(o=>o.s===top[0]).sort((a,b)=>b.v-a.v)[0];
+   if(avg<tg*.9&&best){const per=best.v/best.c;t+=`Add about ${Math.max(1,Math.ceil((tg-avg)/per))} more serving(s) of ${esc(best.n)} per day to close the gap.`}
+   else if(avg>tg*1.1)t+=`You are over target, so cut back a little on ${top[0]}.`;else t+='On target ✅';
+   if(pc>60)t+=' Mix in a second source for variety.'}
+  else t+='Nothing logged yet.';
+  h+=`<p style="margin:0 0 10px">${t}</p>`});
+ return`<div class="card"><h2>Weekly insights (last ${n} day${n>1?'s':''} logged)</h2>${h}<div class="mu">Based on your own eating pattern.</div></div>`;
+}
+const ACT={1.2:'Little / no exercise',1.375:'Light (1–3 days gym)',1.55:'Moderate (3–5 days gym)',1.725:'Heavy (6–7 days gym)',1.9:'Very heavy / physical job + gym'};
+const GOALS={
+ fatloss:{n:'Fat loss',adj:-.20,pr:2.2,fat:.8,d:'Calorie deficit, high protein to keep your muscle.'},
+ weightloss:{n:'Weight loss',adj:-.25,pr:1.8,fat:.8,d:'Larger deficit for faster scale-weight loss.'},
+ muscle:{n:'Build muscle (ignore weight / fat)',adj:.15,pr:2.0,fat:1.0,d:'Calorie surplus with lots of carbs for growth.'},
+ recomp:{n:'Lose fat + build clean muscle',adj:-.05,pr:2.4,fat:.9,d:'Tiny deficit, very high protein: lean, clean size.'}
+};
+// ---------- storage ----------
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let mem={user:null,log:{}};
+let user=ls.get('mc_user')||mem.user, logs=ls.get('mc_log')||mem.log;
+const save=()=>{ls.set('mc_user',user);ls.set('mc_log',logs)};
+const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Colombo'});
+let viewDay=today();
+// ---------- calc ----------
+function plan(u){
+ const age=new Date().getFullYear()-u.birthYear, male=u.sex==='m';
+ const bmr=10*u.weight+6.25*u.height-5*age+(male?5:-161);
+ const tdee=bmr*u.act, bmi=u.weight/Math.pow(u.height/100,2);
+ const bf=Math.max(3,1.2*bmi+0.23*age-10.8*(male?1:0)-5.4);
+ const g=GOALS[u.goal];
+ const kcal=Math.round(tdee*(1+g.adj)/10)*10;
+ const p=Math.round(g.pr*u.weight), f=Math.round(g.fat*u.weight);
+ const c=Math.max(0,Math.round((kcal-p*4-f*9)/4));
+ const fb=Math.max(25,Math.round(kcal/1000*14*(u.goal==='fatloss'||u.goal==='weightloss'?1.15:1))),sg=Math.round(kcal*0.1/4);
+ return{fb,sg,age,bmr:Math.round(bmr),tdee:Math.round(tdee),bmi:bmi.toFixed(1),bf:bf.toFixed(1),kcal,p,f,c,lean:(u.weight*(1-bf/100)).toFixed(1)};
+}
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// ---------- views ----------
+function render(){ user?dash():register(); }
+function register(){
+ $('#app').innerHTML=`<h1>🏋️ Macro Coach</h1><p class="mu">Create your personal profile. Your name, gender and birth year are locked after registering — this tracker belongs to one person only.</p>
+ <div class="card"><div class="g">
+ <div><label>Name</label><input id="rn"></div>
+ <div><label>Gender</label><select id="rs"><option value="m">Male</option><option value="f">Female</option></select></div>
+ <div><label>Birth year</label><input id="rb" type="number" placeholder="e.g. 2000"></div>
+ <div><label>Weight (kg)</label><input id="rw" type="number" step="0.1"></div>
+ <div><label>Height (cm)</label><input id="rh" type="number"></div>
+ <div><label>Activity level</label><select id="ra">${Object.entries(ACT).map(([k,v])=>`<option value="${k}" ${k==1.55?'selected':''}>${v}</option>`).join('')}</select></div>
+ <div style="grid-column:1/-1"><label>Goal</label><select id="rg">${Object.entries(GOALS).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('')}</select></div>
+ </div><p id="re" class="msg" style="color:var(--bad)"></p><button onclick="doReg()">Register &amp; get my plan</button></div>`;
+}
+function doReg(){
+ const u={name:$('#rn').value.trim(),sex:$('#rs').value,birthYear:+$('#rb').value,weight:+$('#rw').value,height:+$('#rh').value,act:+$('#ra').value,goal:$('#rg').value};
+ const y=new Date().getFullYear(), a=y-u.birthYear;
+ if(!u.name||a<14||a>90||u.weight<30||u.weight>250||u.height<120||u.height>230){$('#re').textContent='Please fill every field with realistic values (age 14–90, weight 30–250 kg, height 120–230 cm).';return}
+ user=u;save();render();
+}
+function bar(label,val,tar,unit,kind){
+ const pct=tar?val/tar*100:0, w=Math.min(100,pct);
+ let col='var(--ok)',msg='';
+ const left=Math.round(tar-val);
+ if(kind==='s'&&pct<=105){col=pct>80?'var(--wr)':'var(--ok)';msg=`${Math.max(0,left)}g of added-sugar room left (a limit, keep it low).`}else if(pct>105){col='var(--bad)';msg=`⛔ Over your ${label.toLowerCase()} quota by ${-left}${unit}. Stop eating ${kind==='cal'?'more today':label.toLowerCase()+'-rich food'} for today.`}
+ else if(pct>=90){col='var(--ok)';msg=`✅ ${label} quota reached.`}
+ else if(pct>=50){col='var(--wr)';msg=`${left}${unit} left to hit your ${label.toLowerCase()} target.`}
+ else{col='var(--ac)';msg=`${left}${unit} still to go.`}
+ if(kind==='p'&&pct<90)msg+=' 💪 Eat more protein (chicken, egg, fish, dhal, soya).';
+ if(kind==='fb'&&pct<90)msg+=' 🥬 Eat more fibre (mallum, beans, dhal, oats, fruit, wholemeal).';
+ return`<div class="m"><div class="row"><b>${label}</b><span>${Math.round(val)} / ${tar} ${unit}</span></div><div class="bar"><i style="width:${w}%;background:${col}"></i></div><div class="msg" style="color:${col}">${msg}</div></div>`;
+}
+function dash(){
+ const pl=plan(user), g=GOALS[user.goal], items=logs[viewDay]||[];
+ const t=items.reduce((a,i)=>({k:a.k+i.k,p:a.p+i.p,c:a.c+i.c,f:a.f+i.f,fb:a.fb+(i.fb||0),as:a.as+(i.as||0)}),{k:0,p:0,c:0,f:0,fb:0,as:0});
+ const isToday=viewDay===today();
+ const days=Object.keys(logs).sort().slice(-7).reverse();
+ $('#app').innerHTML=`
+ <div class="row"><div><h1>Hi ${esc(user.name)} 👋</h1><div class="mu">${isToday?'Today':'Viewing'} · ${viewDay}</div></div>
+ ${isToday?'':'<button class="s" onclick="viewDay=today();render()">Back to today</button>'}</div>
+ <div class="card"><h2>Your daily target — ${g.n}</h2><div class="mu" style="margin-bottom:8px">${g.d}</div>
+ <div class="g"><div><span class="big">${pl.kcal}</span> kcal / day</div>
+ <div><span class="tag">P ${pl.p} g</span><span class="tag">C ${pl.c} g</span><span class="tag">F ${pl.f} g</span><span class="tag">Fibre ${pl.fb} g</span></div></div>
+ <div class="mu" style="margin-top:8px">Est. body fat ${pl.bf}% · lean mass ~${pl.lean} kg · BMI ${pl.bmi} · BMR ${pl.bmr} · maintenance ${pl.tdee} kcal · age ${pl.age}</div></div>
+ <div class="card"><h2>Progress ${isToday?'today':'on this day'}</h2>
+ ${bar('Calories',t.k,pl.kcal,' kcal','cal')}${bar('Protein',t.p,pl.p,' g','p')}${bar('Carbs',t.c,pl.c,' g','c')}${bar('Fat',t.f,pl.f,' g','f')}${bar('Fibre',t.fb,pl.fb,' g','fb')}${bar('Added sugar',t.as,pl.sg,' g','s')}</div>
+ ${isToday?`<div class="card"><h2>Add what you ate</h2>
+ <div class="g"><div style="grid-column:1/-1"><label>Search food (try: chicken, fish, dhal, yoghurt, oats, egg, honey)</label><input id="fs" oninput="filt()" placeholder="type to search…"><select id="fd" size="6" onchange="units()" style="margin-top:6px"></select></div>
+ <div><label>Measure</label><select id="fu"></select></div>
+ <div><label>How many? (e.g. 2, 0.5)</label><input id="fq" type="number" step="0.25" value="1"></div>
+ <div style="grid-column:1/-1"><label>Add-on (optional): sugar, honey or treacle added to this food</label><div class="g" style="grid-template-columns:2fr 1.3fr 1fr"><select id="ao"><option value="">None</option>${AOS.map((a,i)=>`<option value="${i}">${a[0]}</option>`).join('')}</select><select id="au"><option>thae handa</option><option>mesa handa</option></select><input id="an" type="number" step="0.5" value="1"></div></div>
+ <div style="grid-column:1/-1"><button onclick="addFood()" style="width:100%">Add to meal</button></div></div>
+ <p class="mu" id="prev"></p></div>`:''}
+ <div class="card"><h2>Meals logged</h2>${items.length?items.map(i=>`<div class="log"><div><b>${esc(i.name)}</b><div class="mu">${i.qty} × ${esc(i.unit)} · ${Math.round(i.k)} kcal · P ${i.p.toFixed(1)} · C ${i.c.toFixed(1)} · F ${i.f.toFixed(1)} · Fibre ${(i.fb||0).toFixed(1)}</div></div>${isToday?`<button class="s" onclick="del(${i.id})">✕</button>`:''}</div>`).join(''):'<div class="mu">Nothing logged yet.</div>'}</div>
+ ${insights(pl)}<div class="card"><h2>Update body stats</h2><div class="mu" style="margin-bottom:8px">Name, gender and birth year are locked. Weight, height, activity and goal can change as you progress.</div>
+ <div class="g"><div><label>Weight (kg)</label><input id="uw" type="number" step="0.1" value="${user.weight}"></div>
+ <div><label>Height (cm)</label><input id="uh" type="number" value="${user.height}"></div>
+ <div><label>Activity</label><select id="ua">${Object.entries(ACT).map(([k,v])=>`<option value="${k}" ${k==user.act?'selected':''}>${v}</option>`).join('')}</select></div>
+ <div><label>Goal</label><select id="ug">${Object.entries(GOALS).map(([k,v])=>`<option value="${k}" ${k==user.goal?'selected':''}>${v.n}</option>`).join('')}</select></div></div>
+ <p id="ue" class="msg" style="color:var(--bad)"></p><button onclick="upd()">Save &amp; recalculate</button></div>
+ ${days.length?`<div class="card"><h2>Recent days</h2>${days.map(d=>{const s=(logs[d]||[]).reduce((a,i)=>a+i.k,0);return`<div class="log"><span>${d}</span><span>${Math.round(s)} kcal</span><button class="s" onclick="viewDay='${d}';render()">View</button></div>`}).join('')}</div>`:''}
+ <p class="mu">Portion sizes are typical household estimates, so values are approximate. Figures are guidance, not medical advice.</p>`;
+ if(isToday)filt();
+}
+function filt(){
+ const q=$('#fs').value.toLowerCase().split(/\s+/).filter(Boolean);
+ $('#fd').innerHTML=FOODS.map((f,i)=>[f,i]).filter(([f])=>q.every(w=>f.n.toLowerCase().includes(w))).map(([f,i])=>`<option value="${i}">${f.n}</option>`).join('')||'';
+ $('#fd').selectedIndex=0;units();
+}
+function units(){
+ const f=FOODS[+$('#fd').value];if(!f){$('#fu').innerHTML='';return}
+ $('#fu').innerHTML=f.u.map((u,i)=>`<option value="${i}">${u[0]} (${u[1]===1?'1 g':'~'+u[1]+' g'})</option>`).join('');
+}
+function addFood(){
+ const f=FOODS[+$('#fd').value],u=f.u[+$('#fu').value],q=+$('#fq').value;
+ if(!(q>0)||q>2000)return;
+ const g=u[1]*q,r=g/100;
+ const e={id:Date.now(),name:f.n,unit:u[0],qty:q,k:f.k*r,p:f.p*r,c:f.c*r,f:f.f*r,fb:f.fb*r,as:/^(Sugar|Honey|Kithul|Jaggery)/.test(f.n)?f.c*r:0,src:CAT(f.n)};
+ const ai=$('#ao').value;
+ if(ai!==''){const a=AOS[+ai],n=+$('#an').value||0,gg=n*($('#au').value==='mesa handa'?a[4]:a[3]);e.k+=a[1]*gg/100;e.c+=a[2]*gg/100;e.as+=a[2]*gg/100;e.name+=' + '+a[0].split(' (')[0].toLowerCase()+' '+n+' '+$('#au').value}
+ const d=today();(logs[d]=logs[d]||[]).push(e);
+ save();render();
+}
+function del(id){logs[viewDay]=(logs[viewDay]||[]).filter(i=>i.id!==id);save();render()}
+function upd(){
+ const w=+$('#uw').value,h=+$('#uh').value;
+ if(w<30||w>250||h<120||h>230){$('#ue').textContent='Enter realistic weight and height.';return}
+ user.weight=w;user.height=h;user.act=+$('#ua').value;user.goal=$('#ug').value;save();render();
+}
+// new day loads automatically
+setInterval(()=>{if(viewDay!==today()&&viewDay===window._lastToday){viewDay=today();render()}window._lastToday=today()},30000);
+window._lastToday=today();
+render();
+</script>
+</body>
+</html>
